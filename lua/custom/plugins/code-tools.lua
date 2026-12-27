@@ -213,7 +213,7 @@ return {
         tex = { 'latexindent' },
         plaintex = { 'latexindent' },
         text = { 'par_textwrap' },
-        markdown = { 'par_textwrap' },
+        markdown = { 'mdformat' },
         json = { 'prettier' },
         jsonc = { 'prettier' },
         cpp = { 'clang_format' },
@@ -424,6 +424,20 @@ return {
     end,
   },
 
+  {
+    'iamcco/markdown-preview.nvim',
+    ft = { 'markdown' },
+    cmd = {
+      'MarkdownPreview',
+      'MarkdownPreviewStop',
+      'MarkdownPreviewToggle',
+    },
+    -- Run as a shell build so lazy.nvim waits for it and reports failures
+    build = 'cd app && ./install.sh',
+    init = function()
+      vim.g.mkdp_browser = 'firefox'
+    end,
+  },
   {
     'lervag/vimtex',
     lazy = false, -- we don't want to lazy load VimTeX
