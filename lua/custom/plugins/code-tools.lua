@@ -273,155 +273,91 @@ return {
   --   },
   -- },
 
-  { -- AI Copilot backend
-    'zbirenbaum/copilot.lua',
-    event = 'InsertEnter',
-    cmd = 'Copilot',
-    build = ':Copilot auth',
-    opts = {
-      suggestion = { enabled = false },
-      panel = { enabled = false },
-    },
-    config = function(_, opts)
-      require('copilot').setup(opts)
-    end,
-  },
-  {
-    'CopilotC-Nvim/CopilotChat.nvim',
+  { -- AI CLIs (Claude Code, opencode, ...) in a side terminal
+    'folke/sidekick.nvim',
     dependencies = {
-      { 'zbirenbaum/copilot.lua' },
-      { 'nvim-lua/plenary.nvim', branch = 'master' },
+      -- Used for the prompt and CLI pickers
+      { 'folke/snacks.nvim', opts = { input = {}, picker = {}, terminal = {} } },
     },
-    build = 'make tiktoken',
-    opts = function()
-      local user = vim.env.USER or 'User'
-      user = user:sub(1, 1):upper() .. user:sub(2)
-
-      -- ADDED: prefer visual selection, fall back to buffer
-      local sel = require 'CopilotChat.select'
-
-      return {
-        auto_insert_mode = true,
-        question_header = '  ' .. user .. ' ',
-        answer_header = '  Copilot ',
-        window = { width = 0.4 },
-
-        -- ADDED: set a default selection strategy for *everything*
-        selection = function(source)
-          return sel.visual(source) or sel.buffer(source)
-        end,
-
-        -- ADDED (optional): an example custom prompt that *always* uses visual
-        prompts = {
-          ExplainSelection = {
-            prompt = 'Explain the selected code in detail:',
-            description = 'Explain what the current visual selection does',
-            selection = sel.visual,
-          },
-        },
-        mappings = {
-          reset = false,
-        },
-      }
+    init = function()
+      -- Pick up files edited by the AI CLIs
+      vim.o.autoread = true
     end,
+    opts = {
+      nes = { enabled = false }, -- Copilot "next edit suggestions"
+      cli = {
+        mux = { enabled = true, backend = 'tmux' }, -- keep sessions alive in tmux
+      },
+    },
     keys = {
-      { '<c-s>', '<CR>', ft = 'copilot-chat', desc = 'Submit Prompt', remap = true },
-      { '<leader>a', '', desc = '+ai', mode = { 'n', 'v' } },
-
+      { '<leader>a', '', desc = '+ai', mode = { 'n', 'x' } },
       {
         '<leader>aa',
         function()
-          return require('CopilotChat').toggle()
+          require('sidekick.cli').toggle()
         end,
-        desc = 'Toggle (CopilotChat)',
-        mode = { 'n', 'v' },
+        desc = 'Toggle AI CLI',
       },
       {
-        '<leader>ax',
+        '<leader>ac',
         function()
-          return require('CopilotChat').reset()
+          require('sidekick.cli').toggle { name = 'claude', focus = true }
         end,
-        desc = 'Clear (CopilotChat)',
-        mode = { 'n', 'v' },
+        desc = 'Toggle Claude',
       },
-
-      -- UPDATED: Quick Chat — capture visual selection automatically
       {
-        '<leader>aq',
+        '<leader>ao',
         function()
-          vim.ui.input({ prompt = 'Quick Chat: ' }, function(input)
-            if input and input ~= '' then
-              require('CopilotChat').ask(input, {
-                -- use visual selection when available; fallback handled by opts.selection
-                selection = require('CopilotChat.select').visual,
-              })
-            end
-          end)
+          require('sidekick.cli').toggle { name = 'opencode', focus = true }
         end,
-        desc = 'Quick Chat (CopilotChat)',
-        mode = { 'n', 'v' },
+        desc = 'Toggle opencode',
       },
-
-      -- UPDATED: Prompt picker that evaluates with visual selection
+      {
+        '<leader>as',
+        function()
+          require('sidekick.cli').select { filter = { installed = true } }
+        end,
+        desc = 'Select AI CLI',
+      },
+      {
+        '<leader>ad',
+        function()
+          require('sidekick.cli').close()
+        end,
+        desc = 'Detach AI CLI session',
+      },
+      {
+        '<leader>at',
+        function()
+          require('sidekick.cli').send { msg = '{this}' }
+        end,
+        desc = 'Send this (location / selection)',
+        mode = { 'n', 'x' },
+      },
+      {
+        '<leader>av',
+        function()
+          require('sidekick.cli').send { msg = '{selection}' }
+        end,
+        desc = 'Send selection',
+        mode = 'x',
+      },
+      {
+        '<leader>af',
+        function()
+          require('sidekick.cli').send { msg = '{file}' }
+        end,
+        desc = 'Send file',
+      },
       {
         '<leader>ap',
         function()
-          local actions = require 'CopilotChat.actions'
-          actions.pick(actions.prompt_actions {
-            selection = require('CopilotChat.select').visual,
-          })
+          require('sidekick.cli').prompt()
         end,
-        desc = 'Prompt Actions (CopilotChat)',
-        mode = { 'n', 'v' },
+        desc = 'Pick AI prompt',
+        mode = { 'n', 'x' },
       },
     },
-  },
-  {
-    'NickvanDyke/opencode.nvim',
-    dependencies = {
-      -- Recommended for `ask()` and `select()`.
-      -- Required for `snacks` provider.
-      ---@module 'snacks' <- Loads `snacks.nvim` types for configuration intellisense.
-      { 'folke/snacks.nvim', opts = { input = {}, picker = {}, terminal = {} } },
-    },
-    config = function()
-      ---@type opencode.Opts
-      vim.g.opencode_opts = {
-        -- Your configuration, if any — see `lua/opencode/config.lua`, or "goto definition" on the type or field.
-      }
-
-      -- Required for `opts.events.reload`.
-      vim.o.autoread = true
-
-      -- Recommended/example keymaps.
-      vim.keymap.set({ 'n', 'x' }, '<leader>aq', function()
-        require('opencode').ask('@this: ', { submit = true })
-      end, { desc = 'Ask opencode…' })
-      vim.keymap.set({ 'n', 'x' }, '<leader>ax', function()
-        require('opencode').select()
-      end, { desc = 'Execute opencode action…' })
-      vim.keymap.set({ 'n', 't' }, '<leader>ao', function()
-        require('opencode').toggle()
-      end, { desc = 'Toggle opencode' })
-
-      vim.keymap.set({ 'n', 'x' }, 'go', function()
-        return require('opencode').operator '@this '
-      end, { desc = 'Add range to opencode', expr = true })
-      vim.keymap.set('n', 'goo', function()
-        return require('opencode').operator '@this ' .. '_'
-      end, { desc = 'Add line to opencode', expr = true })
-
-      vim.keymap.set('n', '<S-C-u>', function()
-        require('opencode').command 'session.half.page.up'
-      end, { desc = 'Scroll opencode up' })
-      vim.keymap.set('n', '<S-C-d>', function()
-        require('opencode').command 'session.half.page.down'
-      end, { desc = 'Scroll opencode down' })
-
-      -- You may want these if you stick with the opinionated "<C-a>" and "<C-x>" above — otherwise consider "<leader>o…".
-      -- vim.keymap.set('n', '+', '<C-a>', { desc = 'Increment under cursor', noremap = true })
-      -- vim.keymap.set('n', '-', '<C-x>', { desc = 'Decrement under cursor', noremap = true })
-    end,
   },
 
   {

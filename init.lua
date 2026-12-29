@@ -534,24 +534,7 @@ vim.api.nvim_create_autocmd('FileType', {
   end,
 })
 
-vim.api.nvim_create_autocmd('FileType', {
-  pattern = 'copilot-chat',
-  callback = function(ev)
-    local function imap(lhs, wincmd)
-      vim.keymap.set('i', lhs, '<C-\\><C-n><C-w>' .. wincmd .. 'a', {
-        buffer = ev.buf,
-        noremap = true,
-        silent = true,
-      })
-    end
-    imap('<C-h>', '<C-h>')
-    imap('<C-j>', '<C-j>')
-    imap('<C-k>', '<C-k>')
-    imap('<C-l>', '<C-l>')
-  end,
-})
-
--- Terminal-mode split navigation (works in opencode's embedded terminal, and any :terminal)
+-- Terminal-mode split navigation (works in sidekick's AI terminals, and any :terminal)
 local function tmap(lhs, wincmd, desc)
   vim.keymap.set('t', lhs, [[<C-\><C-n><C-w>]] .. wincmd, {
     noremap = true,
