@@ -237,6 +237,31 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   end,
 })
 
+-- Reopen files at the last cursor position
+--  See `:help restore-cursor`
+vim.api.nvim_create_autocmd('BufReadPost', {
+  desc = 'Restore last cursor position when opening a file',
+  group = vim.api.nvim_create_augroup('restore-cursor', { clear = true }),
+  callback = function(args)
+    -- Wait until the filetype is known, so commit messages and diffs can be skipped
+    vim.api.nvim_create_autocmd('BufWinEnter', {
+      buffer = args.buf,
+      once = true,
+      callback = function()
+        local ft = vim.bo[args.buf].filetype
+        if ft:match 'commit' or ft:match 'rebase' or vim.wo.diff then
+          return
+        end
+        local line = vim.api.nvim_buf_get_mark(args.buf, '"')[1]
+        -- Only jump if the cursor is still on line 1, so `nvim +42 file` is respected
+        if line > 1 and line <= vim.api.nvim_buf_line_count(args.buf) and vim.fn.line '.' == 1 then
+          vim.cmd 'normal! g`"zv'
+        end
+      end,
+    })
+  end,
+})
+
 -- [[ Install `lazy.nvim` plugin manager ]]
 --    See `:help lazy.nvim.txt` or https://github.com/folke/lazy.nvim for more info
 local lazypath = vim.fn.stdpath 'data' .. '/lazy/lazy.nvim'
