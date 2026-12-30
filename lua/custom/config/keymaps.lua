@@ -41,6 +41,14 @@ vim.keymap.set('n', '<C-/>', 'gcc', { remap = true, desc = 'Toggle comment (line
 vim.keymap.set('n', '<C-_>', 'gcc', { remap = true, desc = 'Toggle comment (line)' })
 vim.keymap.set('x', '<C-/>', 'gc', { remap = true, desc = 'Toggle comment (visual)' })
 
+-- In markdown, comment several lines as one block instead of line by line
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = 'markdown',
+  callback = function(args)
+    require('custom.markdown_comment').attach(args.buf)
+  end,
+})
+
 -- Visual-mode helper: extend selection to new cursor position after a jump.
 local function visual_extend_after_jump(jump_fn)
   return function()
