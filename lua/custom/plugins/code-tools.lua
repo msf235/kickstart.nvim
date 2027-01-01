@@ -382,6 +382,7 @@ return {
     build = 'cd app && ./install.sh',
     init = function()
       vim.g.mkdp_browser = 'firefox'
+      vim.g.mkdp_auto_close = 0 -- keep previews open when switching buffers
     end,
   },
   {
