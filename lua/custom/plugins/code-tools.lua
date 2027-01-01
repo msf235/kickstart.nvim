@@ -137,6 +137,16 @@ return {
 
       snippets = { preset = 'luasnip' },
 
+      -- The 'cmdline' preset does not map the arrow keys. With the menu closed
+      -- they fall back to browsing command history.
+      cmdline = {
+        keymap = {
+          preset = 'cmdline',
+          ['<Up>'] = { 'select_prev', 'fallback' },
+          ['<Down>'] = { 'select_next', 'fallback' },
+        },
+      },
+
       -- Blink.cmp includes an optional, recommended rust fuzzy matcher,
       -- which automatically downloads a prebuilt binary when enabled.
       --
