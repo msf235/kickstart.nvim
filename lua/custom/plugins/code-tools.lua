@@ -383,6 +383,8 @@ return {
     init = function()
       vim.g.mkdp_browser = 'firefox'
       vim.g.mkdp_auto_close = 0 -- keep previews open when switching buffers
+      -- Double-click in the preview to jump here, see extras/markdown-preview-jump.user.js
+      require('custom.preview_jump').setup()
     end,
   },
   {
